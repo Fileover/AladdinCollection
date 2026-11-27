@@ -98,6 +98,7 @@ void App::ach_award(const std::string& id, const std::string& name, const std::s
     ach_banners_.push_back({name, desc, 0.0f});
     ach_check_collection();
     ach_.save();
+    if (settings_.achievements_csv) save_achievement_csv();   // (the collection's are in it too: checked above)
 }
 
 // Grand Tour (finish all three games) and Completionist (everything else).
@@ -183,9 +184,29 @@ MenuPage App::achievements_page(int game) {
     p.title = "Achievements";
     p.wide = true;
     p.items.push_back(achievements_switch());
-    p.items.push_back(MenuItem::action("Export to CSV", [this]() { export_achievement_list(); },
-                                       "Writes achievements.csv and a badge picture for each achievement (earned and locked) "
-                                       "to an \"achievements export\" folder: ready for Playnite's achievements import."));
+    // Save CSV: a switch, so the spreadsheet follows along as they're earned.
+    p.items.push_back(MenuItem::toggle("Save CSV", [this]() { return settings_.achievements_csv; }, [this](bool on) {
+        settings_.achievements_csv = on;
+        save_settings();
+        if (!on) return;
+        // (written now, badges and all; from here on only the CSV changes)
+        std::string err;
+        if (!save_achievement_csv(&err)) { menu_.toast("Couldn't save the CSV: " + err, 5.0f); return; }
+#ifdef __ANDROID__
+        menu_.toast("Saving to Android/data/com.darhkfox.aladdincollection/files/achievements", 6.0f);
+#elif defined(_WIN32)
+        menu_.toast("Saving achievements.csv as you earn them", 4.0f);
+#else
+        // (Linux: the data folder is often ~/.local/share/AladdinCollection, out of sight: the toast names it)
+        std::string shown = to_utf8(ach_csv_dir());
+        const char* home = getenv("HOME");
+        if (home && *home && shown.compare(0, strlen(home), home) == 0 && shown.size() > strlen(home) && shown[strlen(home)] == '/')
+            shown = "~" + shown.substr(strlen(home));
+        menu_.toast("Saving achievements.csv as you earn them in " + shown, 6.0f);
+#endif
+    }, "While on, achievements.csv (ID, title, description, points, trophy, hidden, progress, unlocked and when, "
+       "badges) and an icons folder are written to the \"achievements\" folder next to the settings, and the CSV is "
+       "written again each time one is earned: ready for Playnite's achievements import."));
     int total = 0, got = 0;
     auto add = [&](const std::string& group, const std::vector<AchievementDef>& defs) {
         p.items.push_back(MenuItem::header(group));
@@ -224,28 +245,27 @@ MenuPage App::achievements_page(int game) {
     return p;
 }
 
-// achievements.csv and the badges (achexport.h), in "achievements export" in the export folder (next to the exe, or
-// %LOCALAPPDATA%\Aladdin Collection; on Linux next to the program or ~/.local/share/AladdinCollection; on Android the
-// app's folder on the shared storage).
-void App::export_achievement_list() {
+// The achievements the export covers: each game's, then the collection's.
+std::vector<AchievementGroup> App::achievement_groups() const {
     std::vector<AchievementGroup> groups;
     for (int g = 0; g < kGameCount; g++) groups.push_back({game_label(games_[g].module.get()), games_[g].module->achievements()});
     groups.push_back({"Aladdin Collection", collection_achievements()});
-    const std::wstring dir = path_join(export_dir(), L"achievements export");
-    std::string err;
-    if (!export_achievements(dir, groups, ach_, &err)) { menu_.toast("Export failed: " + err, 5.0f); return; }
-#ifdef __ANDROID__
-    menu_.toast("Exported to Android/data/com.darhkfox.aladdincollection/files/achievements export", 6.0f);
-#elif defined(_WIN32)
-    menu_.toast("Exported: achievements.csv and badges in \"achievements export\"", 4.0f);
-#else
-    // (Linux: the data folder is often ~/.local/share/AladdinCollection, out of sight: the toast names it)
-    std::string shown = to_utf8(dir);
-    const char* home = getenv("HOME");
-    if (home && *home && shown.compare(0, strlen(home), home) == 0 && shown.size() > strlen(home) && shown[strlen(home)] == '/')
-        shown = "~" + shown.substr(strlen(home));
-    menu_.toast("Exported: achievements.csv and badges in " + shown, 6.0f);
-#endif
+    return groups;
+}
+
+// Where the spreadsheet goes: an "achievements" folder in the export folder (next to the exe, or
+// %LOCALAPPDATA%\Aladdin Collection; on Linux next to the program or ~/.local/share/AladdinCollection; on Android the
+// app's folder on the shared storage).
+std::wstring App::ach_csv_dir() const { return path_join(export_dir(), L"achievements"); }
+
+// Save CSV on: achievements.csv again, now that another one is in it. The badges were written when it was switched on
+// and don't change (they are written again here only if the folder went away, a fresh install's settings copied over).
+bool App::save_achievement_csv(std::string* err) {
+    const std::wstring dir = ach_csv_dir();
+    std::vector<DirEntry> names;
+    const bool have_badges = list_dir(path_join(dir, L"icons"), names) && !names.empty();
+    const std::vector<AchievementGroup> groups = achievement_groups();
+    return have_badges ? export_achievements_csv(dir, groups, ach_, err) : export_achievements(dir, groups, ach_, err);
 }
 
 // The Achievements on / off switch (Options, and the top of the Achievements page). Switching off during a game that

@@ -149,13 +149,15 @@ the level select, fast forward and rewind are switched off; save states still wo
 achievements of its own: *A Whole New World* (defeat Jafar in all three versions) and *Completionist* — 54 in all.
 
 **Achievements export**
-- *Export to CSV* on the Achievements page writes an `achievements export` folder: `achievements.csv` in the
+- *Save CSV* on the Achievements page writes an `achievements` folder: `achievements.csv` in the
   columns of Playnite's achievements spreadsheet import (ID, title, description, points, bronze / silver / gold /
   platinum tier, hidden, game, progress and its total, unlocked, and when — date and time) and an `icons` folder
   with a 128×128 PNG badge for each achievement, earned and locked. The badges are drawn by the port: Mega Drive
   blue, SNES purple, Master System red and gold for the collection's own, each with a symbol of its own (the lamp,
   the carpet, Abu, Jafar's cobra...) and the tier's rim. Achievements earned with an older version kept only the
-  day: they export at 00:00:00 of it. On Windows the folder goes next to the exe (or in `%LOCALAPPDATA%\Aladdin Collection`);
+  day: they export at 00:00:00 of it. With the switch on, the CSV is written again each time an achievement is
+  earned, so a tool reading it always sees the current state; the badges are written once, when it's switched on.
+  On Windows the folder goes next to the exe (or in `%LOCALAPPDATA%\Aladdin Collection`);
   on Android to `Android/data/com.darhkfox.aladdincollection/files`, which a file manager or a PC over USB can open.
 
 **Update notifications**
@@ -405,7 +407,7 @@ game the mouse does nothing. On Linux a touch screen (the Steam Deck's) works th
 
 Settings are stored in `settings.ini`, earned achievements in `achievements.ini` (each with the date and time it
 was earned; older files, with the date only, still load), save states in `saves\`, screenshots in
-`screenshots\`, the achievements export in `achievements export\`; soundtrack packs go in `soundtracks\` (MD+) and `msu\`
+`screenshots\`, the achievements export in `achievements\`; soundtrack packs go in `soundtracks\` (MD+) and `msu\`
 (MSU-1), launcher pictures in `covers\`. These live next to the exe (the folder is
 portable), or in `%LOCALAPPDATA%\Aladdin Collection` if that folder isn't writable. On Linux they live in
 `~/.local/share/AladdinCollection` (`$XDG_DATA_HOME/AladdinCollection`) when it runs as an AppImage or from a

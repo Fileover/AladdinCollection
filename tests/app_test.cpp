@@ -2,7 +2,8 @@
 //   app_tests                          the version comparison, the release JSON's tag and the badge table, the
 //                                      controllers' read filter and the Controls settings saved and read (offline)
 //   app_tests --fetch <url>            also one GET of a GitHub "latest release" URL: prints the tag it read
-//   app_tests --export <dir> [ini]     writes the export (achievements.csv + icons) to <dir>, from an achievements.ini
+//   app_tests --export <dir> [ini]     writes the export (achievements.csv + icons) to <dir>, from an achievements.ini,
+//                                      then Save CSV's write (the CSV alone) to <dir>/csvonly
 //   app_tests --sheet <file.png>       every badge, earned and locked, on one picture
 #include <cstdio>
 #include <cstdlib>
@@ -238,6 +239,13 @@ int main(int argc, char** argv) {
             int rows = 0;
             for (char c : csv) rows += c == '\n';
             check(rows == 55, "a header and 54 rows");
+            // (Save CSV's write: the same spreadsheet, and no badges: they were written when it was switched on)
+            const std::wstring csv_only = path_join(dir, L"csvonly");
+            check(export_achievements_csv(csv_only, groups(), store, &err), ("csv export: " + err).c_str());
+            std::string csv2;
+            check(read_text(path_join(csv_only, L"achievements.csv"), csv2) && csv2 == csv, "the same rows, badges or not");
+            std::vector<DirEntry> entries;
+            check(!list_dir(path_join(csv_only, L"icons"), entries), "no icons folder");
             printf("exported to %s (%d lines)\n", to_utf8(dir).c_str(), rows);
         } else if (!strcmp(argv[i], "--sheet") && i + 1 < argc) {
             const int s = 96, cols = 18;

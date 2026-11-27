@@ -13,6 +13,7 @@
 #include "../platform/input.h"
 #include "../platform/keys.h"
 #include "../game/game.h"
+#include "achexport.h"
 #include "settings.h"
 #include "session.h"
 #include "romfind.h"
@@ -234,7 +235,9 @@ private:
     void set_achievements(bool on);
     MenuPage achievements_page(int game);   // a game's list (index into games_) and the collection's; -1 = all
     MenuItem achievements_switch();      // the on / off switch (Options, and the top of the Achievements page)
-    void export_achievement_list();      // Export to CSV: achievements.csv and the badges (achexport.h)
+    std::vector<AchievementGroup> achievement_groups() const;   // what the export covers: each game's, the collection's
+    std::wstring ach_csv_dir() const;    // the "achievements" folder, next to the settings
+    bool save_achievement_csv(std::string* err = nullptr);   // Save CSV on: the spreadsheet, brought up to date
 
     // updates (app_updates.cpp): once a day the latest release's version on GitHub; a newer one gets a launcher badge
     UpdateCheck updater_;

@@ -304,8 +304,9 @@
   ACHIEVEMENTS
      The achievements of the game you're playing: what you've earned (and
      when), and progress towards the ones that count something. The switch
-     at the top turns achievements on or off; Export to CSV writes the list
-     and badge pictures (see ACHIEVEMENTS below).
+     at the top turns achievements on or off; Save CSV writes the list
+     and badge pictures, and keeps the list up to date as you earn them
+     (see ACHIEVEMENTS below).
 
   SOUND TEST / MUSIC PLAYER
      Every music track and sound effect of the game, played by the game's
@@ -522,15 +523,18 @@
   was started with them on (from the launcher, or with Reset Game); the
   "finish the game" ones need the whole playthrough from a new game.
 
-  EXPORT TO CSV (on the Achievements page) writes an "achievements export"
+  SAVE CSV (a switch on the Achievements page) writes an "achievements"
   folder next to the program: achievements.csv -- each achievement with
   its points, bronze / silver / gold / platinum tier, game, progress and
   when you earned it (date and time), in the columns Playnite's
   achievements spreadsheet import reads -- and an "icons" folder with a
   badge picture for each one, earned and locked (blue for the Mega Drive,
   purple for the SNES, red for the Master System, gold for the
-  collection's own). Achievements earned with an older version kept only
-  the day, so they show at midnight. On Android the folder is in
+  collection's own). While the switch is on, the CSV is written again
+  each time you earn one, so a tool reading it always sees the current
+  state; the badges are written once, when it is switched on.
+  Achievements earned with an older version kept only the day, so they
+  show at midnight. On Android the folder is in
   Android/data/com.darhkfox.aladdincollection/files, which a file manager
   or a PC over USB can open.
 
@@ -763,7 +767,7 @@
 
   settings.ini ....... Your settings (delete it to restore the defaults).
   achievements.ini ... The achievements you've earned (and when).
-  achievements export\  What Export to CSV writes (see ACHIEVEMENTS).
+  achievements\ ...... What Save CSV writes (see ACHIEVEMENTS).
   saves\ ............. Save states.
   screenshots\ ....... F12 screenshots.
   soundtracks\ ....... MD+ soundtrack packs (Mega Drive), if you have any.

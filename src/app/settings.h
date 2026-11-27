@@ -77,6 +77,8 @@ struct Settings {
     bool        rewind = true;
     // Achievements on: they can be earned, and cheats, rewind and fast forward are off
     bool        achievements = true;
+    // Save CSV: achievements.csv is written again each time one is earned (see App::save_achievement_csv)
+    bool        achievements_csv = false;
     // SNES: the CPU runs the game's frame work faster (GameConfig::cpu_turbo = kNoSlowdownTurbo): no slowdown
     bool        no_slowdown = true;
     // MD: a button held as a level ends no longer skips the next story (GameConfig::story_fresh_press); off: the original
