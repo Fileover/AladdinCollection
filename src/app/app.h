@@ -158,6 +158,11 @@ private:
     void load_launcher_art(bool reload = false);   // reads the pictures the settings ask for; starts / stops previews
     int art_image(Art& a);
     void ensure_previews();              // previews for the shown, found games without a cover; none for the others
+    // Each preview's title screen, kept from one run to the next (saves/<game id>_preview.state): the launcher's cards
+    // open at once instead of booting to it again (see ensure_previews).
+    std::wstring preview_state_path(int g) const;
+    bool load_preview_state(int g);      // true if there was one for this build and ROM, and it's loaded
+    void save_preview_state(int g, const std::vector<uint8_t>& state);
     // Show Games (Options > Launcher & Menus): the launcher's cards, its Music Player's and Achievements' games
     bool game_shown(int g) const { return g >= 0 && g < kGameCount && settings_.shown(games_[g].module->system()); }
     int  shown_game_near(int g) const;   // g if shown, else the nearest shown game (the one after it first)

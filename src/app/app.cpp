@@ -22,6 +22,19 @@ static Settings preview_settings(const Settings& s) {
     return p;
 }
 
+// A preview's state file (see ensure_previews): the version and the ROM it was made with, then the console's save
+// state. A different version or ROM and it isn't used - a state is only good for the build and the cartridge that
+// made it.
+constexpr uint32_t kPreviewMagic = 0x56504153;   // 'SAPV'
+struct PreviewHeader {
+    uint32_t magic, version, rom_crc, size;
+};
+static uint32_t preview_version() {
+    uint32_t h = 0x811c9dc5u;
+    for (const char* p = kAppVersion; *p; p++) h = (h ^ (uint8_t)*p) * 0x01000193u;
+    return h;
+}
+
 // The menu style (Arabian Nights / Classic) for the menus and the launcher, and the launcher's pictures.
 void App::apply_ui_style() {
     set_ui_style(settings_.menu_style);
@@ -716,9 +729,41 @@ void App::ensure_previews() {
         g.preview->set_audio_rate(48000);
         g.preview->open(g.module.get(), g.rom.data);
         g.preview->apply_settings(preview_settings(settings_));
+        if (load_preview_state(i)) continue;   // (the title it reached last time: no boot)
         g.preview->warm_up();   // opens on the game's title screen (the logos before it run unseen)
         g.preview_start = g.preview->save_state();
+        save_preview_state(i, g.preview_start);
     }
+}
+
+std::wstring App::preview_state_path(int g) const {
+    return path_join(path_join(data_dir(), L"saves"), from_utf8(games_[g].module->id()) + L"_preview.state");
+}
+
+// A preview's console as it was left at the end of the last run: the game at its title, loaded from its state rather
+// than run there again (850 frames for the Mega Drive game, 760 for the SNES's, 2450 for the Master System's, all of
+// them before the launcher's first picture). True if the file was there and is the one for this build and ROM.
+bool App::load_preview_state(int g) {
+    std::vector<uint8_t> file;
+    if (!read_file(preview_state_path(g), file) || file.size() <= sizeof(PreviewHeader)) return false;
+    PreviewHeader h;
+    memcpy(&h, file.data(), sizeof h);
+    if (h.magic != kPreviewMagic || h.version != preview_version() || h.rom_crc != games_[g].module->rom_crc32() ||
+        h.size != file.size() - sizeof h)
+        return false;
+    std::vector<uint8_t> state(file.begin() + sizeof h, file.end());
+    if (!games_[g].preview->load_state(state)) return false;
+    games_[g].preview_start = std::move(state);   // (choosing the card restarts it there, as after a boot)
+    return true;
+}
+
+void App::save_preview_state(int g, const std::vector<uint8_t>& state) {
+    PreviewHeader h{kPreviewMagic, preview_version(), games_[g].module->rom_crc32(), (uint32_t)state.size()};
+    std::vector<uint8_t> file(sizeof h + state.size());
+    memcpy(file.data(), &h, sizeof h);
+    memcpy(file.data() + sizeof h, state.data(), state.size());
+    make_dir(path_join(data_dir(), L"saves"));
+    write_file(preview_state_path(g), file.data(), file.size());   // (a cache: a failure just means booting next time)
 }
 
 // ROMs copied in while the launcher is open show up within a second (the folders are listed, and only
